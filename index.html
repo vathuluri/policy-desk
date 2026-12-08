@@ -1,0 +1,1159 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>Policy Desk — Insurance Tracker</title>
+<meta name="description" content="Track your insurance policies and renewal dates, and compare quotes on the same coverage, the way a broker would. Everything stays in your browser."/>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet"/>
+<link rel="stylesheet" href="vendor/astryx/theme-neutral.css"/>
+<script>
+try { const t = localStorage.getItem('policy-desk-theme'); if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t; } catch {}
+</script>
+<style>
+:root{
+  color-scheme:light dark;
+  --font-family-body:Figtree,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+  --font-family-code:ui-monospace,"SF Mono",Monaco,Consolas,monospace;
+  --color-background-body:light-dark(#f1f1f1,#1b1b1b);--color-background-card:light-dark(#fff,#1b1b1b);
+  --color-background-surface:light-dark(#fff,#262626);--color-background-muted:light-dark(#f1f1f1,#1b1b1b);
+  --color-accent:light-dark(#1b1b1b,#f1f1f1);--color-on-accent:light-dark(#fff,#111);
+  --color-neutral:light-dark(#0000000f,#ffffff1a);--color-overlay-hover:light-dark(#0000000d,#ffffff0d);
+  --color-text-primary:light-dark(#000,#fff);--color-text-secondary:light-dark(#474747,#9e9e9e);--color-text-disabled:light-dark(#919191,#525252);
+  --color-text-info:light-dark(#0067ce,#a1caff);--color-text-error:light-dark(#c0262c,#ffaea7);
+  --color-success-muted:light-dark(#bce0bb,#90ca903d);--color-on-success-muted:light-dark(#00490b,#90ca90);
+  --color-warning-muted:light-dark(#fae19e,#e2b6233d);--color-on-warning-muted:light-dark(#4b3900,#eec448);
+  --color-error-muted:light-dark(#ffc4be,#ff98903d);--color-on-error-muted:light-dark(#76000c,#ffaea7);
+  --color-border:light-dark(#00000014,#ffffff1a);--color-border-emphasized:light-dark(#d4d4d4,#525252);
+  --radius-inner:.375rem;--radius-element:.625rem;--radius-container:.75rem;--radius-full:9999px;
+  --shadow-low:0 2px 4px light-dark(#0000000d,#00000040),0 4px 8px light-dark(#0000001a,#00000066);
+  --duration-fast:125ms;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+[hidden]{display:none!important}
+html[data-theme="light"]{color-scheme:light}
+html[data-theme="dark"]{color-scheme:dark}
+html,body{background:var(--color-background-body);color:var(--color-text-primary);font-family:var(--font-family-body);font-size:14px;line-height:1.45}
+button,input,select{font:inherit;color:inherit}
+a{color:var(--color-text-info)}
+:focus-visible{outline:2px solid var(--color-accent);outline-offset:2px}
+.num{font-variant-numeric:tabular-nums}
+
+.hdr{background:var(--color-background-card);border-bottom:1px solid var(--color-border);padding:14px max(24px, calc((100vw - 1200px) / 2 + 24px));display:flex;align-items:center;justify-content:space-between;gap:16px;position:sticky;top:0;z-index:10;flex-wrap:wrap}
+.brand{font-size:17px;font-weight:700;letter-spacing:-.01em}
+.brand small{font-weight:400;color:var(--color-text-secondary);font-size:13px;margin-left:10px;letter-spacing:0}
+.hdr-right{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.seg{display:flex;gap:2px;background:var(--color-neutral);padding:3px;border-radius:var(--radius-element)}
+.seg button{border:0;background:none;padding:6px 14px;border-radius:var(--radius-inner);cursor:pointer;font-weight:500;color:var(--color-text-secondary);transition:background var(--duration-fast)}
+.seg button.on{background:var(--color-background-surface);color:var(--color-text-primary);box-shadow:var(--shadow-low)}
+.seg.small button{padding:4px 10px;font-size:13px}
+
+main{max-width:1200px;margin:0 auto;padding:24px}
+.card{background:var(--color-background-card);border:1px solid var(--color-border);border-radius:var(--radius-container)}
+h2{font-size:22px;font-weight:600;letter-spacing:-.01em}
+h3{font-size:16px;font-weight:600}
+.lede{color:var(--color-text-secondary);margin:6px 0 20px;max-width:720px}
+.muted{color:var(--color-text-secondary)}
+.small{font-size:12px}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.spread{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+
+.btn{height:34px;padding:0 14px;border-radius:var(--radius-element);border:1px solid var(--color-border-emphasized);background:var(--color-background-surface);cursor:pointer;font-weight:500;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.btn:hover{background:var(--color-overlay-hover)}
+.btn.primary{background:var(--color-accent);color:var(--color-on-accent);border-color:var(--color-accent)}
+.btn.primary:hover{opacity:.9}
+.btn.ghost{border-color:transparent;background:none;color:var(--color-text-secondary)}
+.btn.ghost:hover{color:var(--color-text-primary);background:var(--color-overlay-hover)}
+.btn.sm{height:28px;padding:0 10px;font-size:13px}
+
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:20px}
+.stat{padding:16px}
+.stat .k{font-size:12px;color:var(--color-text-secondary)}
+.stat .v{font-size:24px;font-weight:600;margin-top:2px}
+.stat .s{font-size:12px;color:var(--color-text-secondary);margin-top:2px}
+
+.pill{display:inline-flex;align-items:center;height:22px;padding:0 9px;border-radius:var(--radius-full);font-size:12px;font-weight:600;white-space:nowrap}
+.pill.ok{background:var(--color-success-muted);color:var(--color-on-success-muted)}
+.pill.warn{background:var(--color-warning-muted);color:var(--color-on-warning-muted)}
+.pill.bad{background:var(--color-error-muted);color:var(--color-on-error-muted)}
+.pill.neutral{background:var(--color-neutral);color:var(--color-text-secondary)}
+
+.plist{display:grid;gap:10px}
+.pol{padding:16px 18px;display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr) minmax(0,1fr) auto;gap:16px;align-items:center}
+.pol .t{font-weight:600;font-size:15px}
+.pol .c{font-size:13px;color:var(--color-text-secondary)}
+.pol .big{font-size:17px;font-weight:600}
+.pol .acts{display:flex;gap:4px;justify-content:flex-end;flex-wrap:wrap}
+.hints{grid-column:1/-1;display:flex;flex-direction:column;gap:4px;border-top:1px solid var(--color-border);padding-top:10px;font-size:13px;color:var(--color-text-secondary)}
+.hints div::before{content:"→ ";color:var(--color-text-disabled)}
+
+.form{padding:20px;margin-bottom:16px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:14px 16px;align-items:end;margin:14px 0}
+.f label{display:block;font-size:12px;font-weight:500;color:var(--color-text-secondary);margin-bottom:5px}
+.f input,.f select{width:100%;height:34px;padding:0 10px;border:1px solid var(--color-border-emphasized);border-radius:var(--radius-element);background:var(--color-background-surface)}
+.f input[type=checkbox]{width:auto;height:auto}
+.f.check{display:flex;align-items:center;gap:8px;height:34px}
+.f.check label{margin:0;font-size:13px;color:var(--color-text-primary)}
+.sect{font-size:12px;font-weight:600;color:var(--color-text-secondary);text-transform:uppercase;letter-spacing:.04em;margin-top:6px;padding-top:14px;border-top:1px solid var(--color-border)}
+
+.empty{padding:40px 20px;text-align:center;color:var(--color-text-secondary)}
+
+table{width:100%;border-collapse:collapse}
+th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--color-border);vertical-align:top}
+th{font-size:12px;font-weight:600;color:var(--color-text-secondary)}
+td.r,th.r{text-align:right}
+tr.base td{background:var(--color-overlay-hover)}
+.tablewrap{overflow-x:auto}
+.chips{display:flex;flex-wrap:wrap;gap:4px}
+.verdict{padding:16px 18px;margin:16px 0;border-left:3px solid var(--color-accent)}
+.verdict p+p{margin-top:6px}
+
+.learn{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
+.learn .card{padding:20px}
+.learn .wide{grid-column:1/-1}
+.learn p,.learn li{color:var(--color-text-secondary);margin-top:8px}
+.learn ul{padding-left:18px}
+.learn b{color:var(--color-text-primary);font-weight:600}
+.chan{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:12px}
+.chan > div{border:1px solid var(--color-border);border-radius:var(--radius-element);padding:12px}
+.chan h4{font-size:14px;font-weight:600}
+.bars{display:grid;gap:8px;margin-top:14px}
+.bar{display:grid;grid-template-columns:90px minmax(0,1fr) 80px;gap:10px;align-items:center;font-size:13px}
+.bar .track{height:12px;background:var(--color-neutral);border-radius:var(--radius-full);overflow:hidden}
+.bar .fill{height:100%;background:var(--color-text-disabled);border-radius:var(--radius-full);transition:width .25s}
+.bar.win .fill{background:var(--color-accent)}
+.bar.win{font-weight:600}
+.sim{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:12px}
+
+/* ---- forms: GOV.UK-style question pages + affixed inputs (patterns, not their look) ---- */
+.vh{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.f input,.f select{height:40px}
+.txt{width:100%;max-width:420px;height:40px;padding:0 12px;border:1px solid var(--color-border-emphasized);border-radius:var(--radius-element);background:var(--color-background-surface);font-size:15px}
+select.txt{cursor:pointer}
+.txt:focus,.f input:focus,.f select:focus{outline:2px solid var(--color-accent);outline-offset:1px}
+.btn.lg{height:42px;padding:0 20px;font-size:15px}
+.btn.danger{color:var(--color-text-error);margin-left:auto}
+
+dialog#wizard,dialog#shop{border:0;padding:0;margin:auto;border-radius:16px;width:min(640px,calc(100vw - 32px));max-height:calc(100dvh - 48px);background:var(--color-background-card);color:var(--color-text-primary);box-shadow:0 24px 80px #00000066}
+dialog#wizard::backdrop,dialog#shop::backdrop{background:#000000a0}
+.wz{display:flex;flex-direction:column;max-height:calc(100dvh - 48px)}
+.wz-top{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;padding:10px 14px;gap:8px}
+.wz-top > :last-child{justify-self:end}
+.wz-step{font-size:13px;color:var(--color-text-secondary);font-variant-numeric:tabular-nums}
+.wz-prog{height:3px;background:var(--color-neutral)}
+.wz-prog i{display:block;height:100%;background:var(--color-accent);transition:width .3s ease}
+.wz-body{padding:26px 32px 28px;overflow:auto;flex:1}
+.wz-q{font-size:26px;font-weight:700;letter-spacing:-.02em;line-height:1.2}
+.wz-lede{color:var(--color-text-secondary);margin-top:8px;font-size:15px}
+.wz-foot{display:flex;gap:10px;padding:16px 32px;border-top:1px solid var(--color-border);flex-wrap:wrap}
+
+.q{margin-top:24px}
+.q-label{display:block;font-size:15px;font-weight:600;line-height:1.3}
+.q-sub{font-weight:400;color:var(--color-text-secondary)}
+.q-hint{font-size:14px;color:var(--color-text-secondary);margin-top:3px;max-width:52ch}
+.q-err{font-size:14px;font-weight:600;color:var(--color-text-error);margin-top:6px}
+.q > .txt,.q > .affix,.q > .segr,.q > .cards{margin-top:10px}
+.q.has-err{border-left:4px solid var(--color-text-error);padding-left:14px}
+.q.has-err .affix,.q.has-err .txt{border-color:var(--color-text-error);box-shadow:inset 0 0 0 1px var(--color-text-error)}
+.live{margin-top:10px;font-size:14px;color:var(--color-text-secondary);min-height:1.4em}
+.live b{color:var(--color-text-primary)}
+
+.affix{display:flex;align-items:stretch;max-width:300px;height:40px;border:1px solid var(--color-border-emphasized);border-radius:var(--radius-element);background:var(--color-background-surface);overflow:hidden}
+.affix:focus-within{outline:2px solid var(--color-accent);outline-offset:1px}
+.affix input{flex:1;min-width:0;border:0;background:none;padding:0 10px;font-size:15px;outline:none;font-variant-numeric:tabular-nums}
+.affix span{display:flex;align-items:center;padding:0 11px;background:var(--color-neutral);color:var(--color-text-secondary);font-size:14px;white-space:nowrap;user-select:none}
+
+.presets{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+.chip{height:30px;padding:0 12px;border-radius:var(--radius-full);border:1px solid var(--color-border-emphasized);background:var(--color-background-surface);font-size:13px;cursor:pointer;color:var(--color-text-secondary);font-variant-numeric:tabular-nums}
+.chip:hover{color:var(--color-text-primary);border-color:var(--color-text-secondary)}
+.chip[aria-pressed="true"]{background:var(--color-accent);color:var(--color-on-accent);border-color:var(--color-accent)}
+
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px}
+.cards.list{grid-template-columns:minmax(0,1fr)}
+.rc{position:relative;display:flex;gap:12px;align-items:flex-start;padding:14px 14px 14px 16px;border:1px solid var(--color-border-emphasized);border-radius:var(--radius-container);cursor:pointer;background:var(--color-background-surface);transition:border-color var(--duration-fast)}
+.rc:hover{border-color:var(--color-text-secondary)}
+.rc input{position:absolute;opacity:0;pointer-events:none}
+.rc:has(input:checked){border-color:var(--color-accent);box-shadow:inset 0 0 0 1px var(--color-accent)}
+.rc:has(input:focus-visible){outline:2px solid var(--color-accent);outline-offset:2px}
+.rc svg{width:24px;height:24px;flex:none;stroke:currentColor;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;margin-top:1px}
+.rc .rc-t{flex:1;min-width:0}
+.rc b{display:block;font-weight:600;font-size:15px}
+.rc small{display:block;color:var(--color-text-secondary);font-size:13px;margin-top:2px;line-height:1.35}
+.rc .tick{flex:none;width:18px;height:18px;border-radius:50%;border:1.5px solid var(--color-border-emphasized);margin-top:2px}
+.rc:has(input:checked) .tick{background:var(--color-accent);border-color:var(--color-accent);box-shadow:inset 0 0 0 3px var(--color-background-surface)}
+
+.segr{display:inline-flex;gap:2px;padding:3px;background:var(--color-neutral);border-radius:var(--radius-element);flex-wrap:wrap;max-width:100%}
+.segr label{position:relative;cursor:pointer}
+.segr input{position:absolute;opacity:0;pointer-events:none}
+.segr span{display:flex;align-items:center;height:34px;padding:0 14px;border-radius:var(--radius-inner);color:var(--color-text-secondary);font-weight:500;white-space:nowrap}
+.segr input:checked + span{background:var(--color-background-surface);color:var(--color-text-primary);box-shadow:var(--shadow-low)}
+.segr input:focus-visible + span{outline:2px solid var(--color-accent)}
+.wz .segr{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));width:100%;max-width:440px}
+.wz .segr span{justify-content:center;text-align:center;white-space:normal;min-height:38px;height:auto;padding:4px 8px;line-height:1.2}
+
+.err-sum{border:2px solid var(--color-text-error);border-radius:var(--radius-element);padding:14px 18px;margin-bottom:22px}
+.err-sum:focus{outline:3px solid var(--color-text-error);outline-offset:2px}
+.err-sum h3{font-size:16px}
+.err-sum ul{list-style:none;margin-top:6px}
+.err-sum a{color:var(--color-text-error);font-weight:600}
+
+.sl{margin-top:18px;border-top:1px solid var(--color-border)}
+.sl-row{display:grid;grid-template-columns:minmax(0,36%) minmax(0,1fr) auto;gap:6px 16px;padding:12px 0;border-bottom:1px solid var(--color-border)}
+.sl-row dt{color:var(--color-text-secondary)}
+.sl-row dd{min-width:0}
+.sl-row .sl-act a{font-size:14px}
+.sl-h{margin-top:26px}
+.sl-empty{color:var(--color-text-disabled)}
+
+/* quote form: subgrid keeps labels, inputs and notes on shared rows, so wrapped labels never push an input down */
+.qgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));grid-auto-rows:auto;column-gap:20px;row-gap:6px;align-items:end;margin-top:14px}
+.qgrid > .q{display:grid;grid-row:span 3;grid-template-rows:subgrid;row-gap:6px;margin:0;align-items:end}
+.qgrid > .q > .q-label{font-size:13px;font-weight:600;align-self:end}
+.qgrid .txt,.qgrid .affix{max-width:none;margin:0}
+.qgrid .segr{margin:0}
+.qgrid .note{font-size:12px;min-height:1.5em;align-self:start;color:var(--color-text-secondary)}
+.note.less{color:var(--color-text-error);font-weight:600}
+.note.more{color:var(--color-on-success-muted);font-weight:600}
+.q.has-err .note{color:var(--color-text-error);font-weight:600}
+.qform{padding:22px 24px;margin-bottom:16px}
+.qform .sect{margin-top:18px}
+
+@media (max-width:600px){
+  dialog#wizard,dialog#shop{width:100vw;max-width:100vw;height:100dvh;max-height:100dvh;border-radius:0}
+  .wz{max-height:100dvh;height:100%}
+  .wz-body{padding:20px}
+  .wz-foot{padding:12px 20px}
+  .wz-q{font-size:22px}
+  .sl-row{grid-template-columns:minmax(0,1fr) auto}
+  .sl-row dt{grid-row:1;grid-column:1;font-weight:600;color:var(--color-text-primary)}
+  .sl-row .sl-act{grid-row:1;grid-column:2}
+  .sl-row dd:not(.sl-act){grid-column:1/-1;grid-row:2}
+  .qform{padding:18px}
+}
+
+/* ---- shop: one request, three channels ---- */
+dialog#shop{width:min(760px,calc(100vw - 32px))}
+.lanes{display:grid;gap:12px;margin-top:20px}
+.lane{border:1px solid var(--color-border-emphasized);border-radius:var(--radius-container);padding:16px 18px;background:var(--color-background-surface)}
+.lane-h{display:flex;gap:6px 12px;align-items:baseline;justify-content:space-between;flex-wrap:wrap}
+.lane h3{font-size:16px}
+.lane .tag{font-size:12px;color:var(--color-text-secondary)}
+.lane p{color:var(--color-text-secondary);margin-top:6px;font-size:14px;max-width:68ch}
+.lane .row{margin-top:12px}
+a.btn{text-decoration:none;color:inherit}
+a.btn.primary{color:var(--color-on-accent)}
+.mono-area{display:block;width:100%;border:1px solid var(--color-border-emphasized);border-radius:var(--radius-element);background:var(--color-background-muted);padding:12px;font:13px/1.55 var(--font-family-code);resize:vertical;color:var(--color-text-primary)}
+.rfq{margin-top:12px;min-height:230px}
+.paste{margin-top:14px;border:1px dashed var(--color-border-emphasized);border-radius:var(--radius-element);padding:12px 14px}
+.paste summary{cursor:pointer;font-weight:600}
+.paste textarea{margin-top:10px;min-height:120px}
+.found{margin-top:8px;font-size:13px;color:var(--color-text-secondary)}
+.found b{color:var(--color-text-primary)}
+.toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:var(--color-accent);color:var(--color-on-accent);padding:10px 16px;border-radius:var(--radius-element);box-shadow:var(--shadow-low);z-index:60;font-weight:500;max-width:calc(100vw - 32px)}
+footer{max-width:1200px;margin:0 auto;padding:8px 24px 40px;font-size:12px;color:var(--color-text-secondary)}
+
+@media (max-width:860px){
+  .stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .pol{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+  .pol .acts{grid-column:1/-1;justify-content:flex-start}
+  .learn,.chan{grid-template-columns:minmax(0,1fr)}
+  .sim{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media (max-width:520px){
+  main{padding:16px}
+  .hdr{padding:12px 16px}
+  .brand small{display:none}
+  .stat .v{font-size:20px}
+}
+</style>
+</head>
+<body data-astryx-theme="neutral">
+<header class="hdr">
+  <div class="brand">Policy Desk <small>track your policies, compare quotes like a broker would</small></div>
+  <div class="hdr-right">
+    <nav class="seg" id="views" aria-label="Views">
+      <button data-v="policies" class="on">Policies</button>
+      <button data-v="compare">Compare quotes</button>
+      <button data-v="learn">Why brokers?</button>
+    </nav>
+    <div class="seg small" id="themes" aria-label="Theme">
+      <button data-t="light">Light</button><button data-t="dark">Dark</button><button data-t="auto">Auto</button>
+    </div>
+  </div>
+</header>
+
+<main>
+  <!-- POLICIES -->
+  <section id="v-policies">
+    <div class="spread">
+      <div>
+        <h2>Your policies</h2>
+        <p class="lede">Everything you pay for, what it covers and when it renews. Insurers often raise prices at renewal, so the time to shop is about 45 days before that date.</p>
+      </div>
+      <div class="row">
+        <button class="btn primary" id="addPolicy">+ Add policy</button>
+      </div>
+    </div>
+    <div class="stats" id="stats"></div>
+    <dialog id="wizard" aria-labelledby="wz-q"></dialog>
+    <dialog id="shop" aria-labelledby="shop-q"></dialog>
+    <div class="plist" id="plist"></div>
+    <div class="row" style="margin-top:16px">
+      <button class="btn ghost sm" id="exportBtn">Export JSON</button>
+      <label class="btn ghost sm" for="importFile">Import JSON</label>
+      <input type="file" id="importFile" accept="application/json,.json" hidden/>
+      <button class="btn ghost sm" id="resetBtn">Reset to examples</button>
+      <button class="btn ghost sm" id="clearBtn">Clear all</button>
+    </div>
+  </section>
+
+  <!-- COMPARE -->
+  <section id="v-compare" hidden>
+    <h2>Compare quotes on the same coverage</h2>
+    <p class="lede">A quote is often cheaper because it covers less: lower limits or a higher deductible. Enter each quote's coverage, and the table checks it against your current policy before ranking by price.</p>
+    <div class="card form">
+      <div class="grid" style="margin:0;grid-template-columns:repeat(auto-fill,minmax(280px,1fr))">
+        <div class="f"><label for="cmpBase">Compare against</label><select id="cmpBase"></select></div>
+        <div class="f"><label for="cmpType">Insurance type</label><select id="cmpType"></select></div>
+      </div>
+    </div>
+    <div id="quoteForm" class="card qform"></div>
+    <div id="cmpOut"></div>
+  </section>
+
+  <!-- LEARN -->
+  <section id="v-learn" hidden>
+    <h2>Why it feels like you need a broker</h2>
+    <p class="lede">A broker isn't smarter about your risk. They can quote many insurers at once, and the cheapest insurer is different for every person. Once you know how that works, you can do most of it yourself.</p>
+    <div class="learn">
+      <div class="card wide">
+        <h3>1. Every insurer prices you with its own formula</h3>
+        <p>Each insurer files its own rating plan with the state: a base rate times factors for age, location, claims history, credit-based insurance score, vehicle or home, and more. They weight those factors differently. The cheapest insurer for a 24-year-old in a city may be the most expensive for a 50-year-old in a rural area. That's why one quote proves nothing and why shopping pays off.</p>
+        <p>Try it. These three insurers are made up, but the mechanism is real. Change the profile and watch which one wins.</p>
+        <div class="sim" id="sim"></div>
+        <div class="bars" id="simBars"></div>
+      </div>
+      <div class="card wide">
+        <h3>2. Insurers sell through three channels, and none of them sees every insurer</h3>
+        <div class="chan">
+          <div><h4>Direct</h4><p>You buy from the insurer's website or phone line. You get one insurer per quote, so you do the comparing yourself.</p></div>
+          <div><h4>Captive agent</h4><p>A local agent who sells only one insurer's policies. They're helpful with that insurer, but they can't compare it with anyone else.</p></div>
+          <div><h4>Independent agent / broker</h4><p>Quotes several insurers it has contracts with. Some regional insurers sell <b>only</b> this way, and that access is the broker's real advantage.</p></div>
+        </div>
+        <p>So the do-it-yourself version of a broker is <b>three quotes from three channels</b>: one direct insurer, one captive agent and one independent agent. That covers insurers you could never reach from a single channel.</p>
+      </div>
+      <div class="card">
+        <h3>3. The broker isn't free; the insurer pays</h3>
+        <p>For home and auto, agents typically earn a commission of very roughly 10–15% of the premium on new policies, and less on renewals. The insurer pays it, and it's built into the price. A direct insurer has no commission, but it spends that money on advertising instead. Neither channel is always cheaper, so quote both.</p>
+      </div>
+      <div class="card">
+        <h3>4. Staying put can cost you</h3>
+        <p>Rates rise at renewal for real reasons, such as repair costs, weather losses and claims in your area. Some insurers also use "price optimization", which adjusts prices based on how likely a customer is to shop around. Several states restrict this for personal policies. Either way, an increase over about 10%, or three years without shopping, is a good reason to get new quotes.</p>
+      </div>
+      <div class="card">
+        <h3>5. You can see what insurers see</h3>
+        <ul>
+          <li><b>CLUE report:</b> your past claims history. In the US, LexisNexis gives you a free copy once a year under the Fair Credit Reporting Act (FCRA). Fix any errors before you shop.</li>
+          <li><b>Rate filings:</b> many states publish insurers' rate plans through SERFF Filing Access, so you can read the factors they use.</li>
+          <li><b>Declarations page:</b> the one-page summary of your current coverage. Every quote starts from it, and this tool's fields match it.</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3>6. Deductibles are a bet on yourself</h3>
+        <p>Raising a deductible lowers your premium. The question is how many claim-free years it takes to earn back the extra amount you'd pay in a bad year. If $500 more deductible saves $60 a year, that's 8.3 years to break even. If it saves $200 a year, that's 2.5 years. The Compare tab works this out for every quote.</p>
+      </div>
+      <div class="card wide">
+        <h3>When a broker is worth it</h3>
+        <p>Complicated situations: a teen driver, a past claim or lapse in coverage, an older or coastal home, a rental property, a small business, or a high net worth that needs an umbrella policy. In these cases the insurer that will even write the policy matters more than the price, and a good independent agent knows which insurers accept which risks. For a plain car and a plain house, this tool and three quotes get you most of the way.</p>
+        <p class="small muted" style="margin-top:12px">This is general education, not insurance or financial advice. Coverage rules and terms vary by state and insurer; read the policy and ask a licensed agent about your situation.</p>
+      </div>
+    </div>
+  </section>
+</main>
+<footer>Policy Desk keeps everything in this browser's local storage. Nothing is sent anywhere. Use Export to back it up. Don't enter account or policy numbers; you don't need them here.</footer>
+
+<script>
+'use strict';
+const $ = (s, el = document) => el.querySelector(s);
+const $$ = (s, el = document) => [...el.querySelectorAll(s)];
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const money = n => (n < 0 ? '−' : '') + '$' + Math.round(Math.abs(n)).toLocaleString('en-US');
+const uid = () => Math.random().toString(36).slice(2, 10);
+
+/* ---------- coverage model, matched to a declarations page ---------- */
+const TYPES = {
+  auto:    { label: 'Auto', blurb: 'Car, truck or motorcycle', fields: [
+    { k: 'bi',   label: 'Bodily injury liability', sub: 'per accident', unit: 'k', better: 'higher', presets: [100, 300, 500], hint: 'Pays for injuries you cause to other people. On a “100/300” policy, this is the 300.' },
+    { k: 'pd',   label: 'Property damage liability', unit: 'k', better: 'higher', presets: [50, 100, 250], hint: 'Pays for other people’s cars and property that you damage.' },
+    { k: 'um',   label: 'Uninsured motorist', sub: 'per accident', unit: 'k', better: 'higher', presets: [100, 300, 500], hint: 'Pays for your injuries when the other driver has little or no insurance.' },
+    { k: 'coll', label: 'Collision deductible', unit: '$', better: 'lower', ded: true, main: true, presets: [250, 500, 1000, 2000], hint: 'What you pay first when your car is damaged in a crash.' },
+    { k: 'comp', label: 'Comprehensive deductible', unit: '$', better: 'lower', ded: true, presets: [100, 250, 500, 1000], hint: 'What you pay first for theft, hail, glass or hitting an animal.' } ] },
+  home:    { label: 'Home', blurb: 'A house or condo you own', fields: [
+    { k: 'dwell', label: 'Dwelling', sub: 'Coverage A', unit: 'k', better: 'higher', hint: 'What it would cost to rebuild your home, not what it would sell for.' },
+    { k: 'pp',    label: 'Personal property', unit: 'k', better: 'higher', hint: 'Your belongings. Often 50–70% of the dwelling amount.' },
+    { k: 'liab',  label: 'Personal liability', unit: 'k', better: 'higher', presets: [100, 300, 500], hint: 'If someone is hurt at your home, or you damage someone else’s things.' },
+    { k: 'ded',   label: 'All-perils deductible', unit: '$', better: 'lower', ded: true, main: true, presets: [500, 1000, 2500, 5000], hint: 'What you pay first on most claims.' },
+    { k: 'wind',  label: 'Wind and hail deductible', unit: '%', better: 'lower', presets: [1, 2, 5], hint: 'Some states use a separate deductible for storms, set as a percent of the dwelling amount.' },
+    { k: 'rc',    label: 'Belongings at replacement cost', type: 'bool', better: 'higher', hint: 'Yes means you get what it costs to buy new. No means you get the used value.' } ] },
+  renters: { label: 'Renters', blurb: 'Your things in a place you rent', fields: [
+    { k: 'pp',   label: 'Personal property', unit: 'k', better: 'higher', presets: [20, 30, 50], hint: 'Your belongings: furniture, electronics, clothes.' },
+    { k: 'liab', label: 'Personal liability', unit: 'k', better: 'higher', presets: [100, 300], hint: 'If someone is hurt at your place, or you damage the building.' },
+    { k: 'ded',  label: 'Deductible', unit: '$', better: 'lower', ded: true, main: true, presets: [250, 500, 1000], hint: 'What you pay first on a claim.' },
+    { k: 'rc',   label: 'Replacement cost', type: 'bool', better: 'higher', hint: 'Yes means you get what it costs to buy new. No means you get the used value.' } ] },
+  umbrella:{ label: 'Umbrella', blurb: 'Extra liability on top of auto and home', fields: [
+    { k: 'limit', label: 'Umbrella limit', unit: 'k', better: 'higher', presets: [1000, 2000, 5000], hint: 'Extra liability that starts after your auto or home limit runs out.' } ] },
+  life:    { label: 'Term life', blurb: 'Pays your family if you die', fields: [
+    { k: 'face',  label: 'Death benefit', unit: 'k', better: 'higher', presets: [250, 500, 1000], hint: 'The amount paid out.' },
+    { k: 'years', label: 'Term length', unit: 'yr', better: 'higher', presets: [10, 20, 30], hint: 'How many years the price is locked.' } ] },
+};
+const ICON = {
+  auto: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 16v-3l2-5h12l2 5v3z"/><path d="M4 16v2h3v-2M17 16v2h3v-2"/><circle cx="8" cy="13" r=".6"/><circle cx="16" cy="13" r=".6"/></svg>',
+  home: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-7 9 7"/><path d="M5 9.5V20h14V9.5"/><path d="M10 20v-6h4v6"/></svg>',
+  renters: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M16 7l3 3M14 9l2 2"/></svg>',
+  umbrella: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 0 1 18 0z"/><path d="M12 12v6a2 2 0 0 1-4 0"/></svg>',
+  life: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg>',
+};
+const CHANNELS = { direct: 'Direct', captive: 'Captive agent', independent: 'Independent agent', unknown: 'Not sure' };
+const CHANNEL_HINT = { direct: 'From the insurer’s own website, app or phone line.', captive: 'An agent who sells only one insurer, like a branded local office.', independent: 'An agent or broker who can quote several insurers.', unknown: 'You can change this later.' };
+const fmtField = (f, v) => {
+  if (v === undefined || v === null || v === '') return '—';
+  if (f.type === 'bool') return v ? 'Yes' : 'No';
+  if (f.unit === 'k') return v >= 1000 ? '$' + (v / 1000).toLocaleString('en-US') + 'M' : '$' + v + 'k';
+  if (f.unit === '$') return money(v);
+  if (f.unit === '%') return v + '%';
+  return v + (f.unit === 'yr' ? ' yrs' : '');
+};
+const annual = p => (+p.premium || 0) * (12 / (+p.term || 12));
+
+/* ---------- storage: browser-local only ---------- */
+const KEY = 'policy-desk-v1';
+const iso = d => d.toISOString().slice(0, 10);
+const inDays = n => { const d = new Date(); d.setDate(d.getDate() + n); return iso(d); };
+function examples() {
+  return {
+    example: true,
+    policies: [
+      { id: uid(), type: 'auto', carrier: 'Example Mutual', channel: 'captive', premium: 1146, term: 6, renewal: inDays(31), last: 960, shopped: 2022,
+        cov: { bi: 300, pd: 100, um: 300, coll: 500, comp: 250 } },
+      { id: uid(), type: 'home', carrier: 'Example Home Co.', channel: 'independent', premium: 1980, term: 12, renewal: inDays(140), last: 1890, shopped: 2025,
+        cov: { dwell: 420, pp: 210, liab: 300, ded: 1000, wind: 1, rc: true } },
+      { id: uid(), type: 'umbrella', carrier: 'Example Mutual', channel: 'captive', premium: 310, term: 12, renewal: inDays(72), last: 295, shopped: 2022,
+        cov: { limit: 1000 } },
+    ],
+    quotes: [],
+  };
+}
+let state;
+function load() {
+  try { const raw = localStorage.getItem(KEY); if (raw) { state = JSON.parse(raw); } } catch {}
+  if (!state || !Array.isArray(state.policies)) state = examples();
+  state.quotes ||= [];
+}
+function save() { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch {} }
+
+/* ---------- policies view ---------- */
+const daysUntil = d => Math.round((new Date(d + 'T00:00') - new Date(iso(new Date()) + 'T00:00')) / 864e5);
+function status(p) {
+  const d = daysUntil(p.renewal);
+  if (isNaN(d)) return { cls: 'neutral', text: 'No date', d };
+  if (d < 0) return { cls: 'bad', text: 'Renewal passed: update the date', d };
+  if (d <= 45) return { cls: 'bad', text: 'Shop now', d };
+  if (d <= 90) return { cls: 'warn', text: 'Coming up', d };
+  return { cls: 'ok', text: 'Set', d };
+}
+function hints(p) {
+  const out = [], a = annual(p), last = +p.last ? +p.last * (12 / (+p.term || 12)) : 0;
+  if (last) {
+    const ch = (a - last) / last;
+    if (ch > 0.1) out.push(`Up ${Math.round(ch * 100)}% from last term (${money(last)} → ${money(a)} a year). Increases over about 10% are worth a round of quotes.`);
+  }
+  const yr = new Date().getFullYear();
+  if (p.shopped === 'never') out.push('You’ve never compared prices on this one. That’s the single biggest place people overpay.');
+  if (+p.shopped && yr - p.shopped >= 3) out.push(`Last shopped in ${p.shopped}. Three years without comparing is when loyalty can start costing you.`);
+  const c = p.cov || {};
+  if (p.type === 'auto' && +c.bi && c.bi < 100) out.push(`Bodily injury of ${fmtField(TYPES.auto.fields[0], c.bi)} per accident is close to state minimums. One serious accident can cost more than that.`);
+  if (p.type === 'auto' && +c.coll && c.coll <= 250) out.push(`A $${c.coll} collision deductible is low. A higher one usually costs less, so check the break-even on the Compare tab.`);
+  if ((p.type === 'home' || p.type === 'renters') && c.rc === false) out.push('Contents are covered at actual cash value: after a loss you get the depreciated value, not what it costs to replace them.');
+  if (p.type === 'umbrella' && !state.policies.some(q => q.type === 'auto' || q.type === 'home')) out.push('An umbrella policy usually requires an underlying auto or home policy with minimum liability limits.');
+  const sameCarrier = state.policies.filter(q => q.carrier && q.carrier === p.carrier).length;
+  if (sameCarrier > 1 && (p.type === 'auto' || p.type === 'home')) out.push(`Bundled with ${p.carrier}. When you shop, quote the bundle and each policy separately; the bundle discount doesn't always win.`);
+  return out;
+}
+function renderStats() {
+  const ps = state.policies;
+  const total = ps.reduce((s, p) => s + annual(p), 0);
+  const upcoming = ps.map(p => ({ p, d: daysUntil(p.renewal) })).filter(x => !isNaN(x.d) && x.d >= 0).sort((a, b) => a.d - b.d)[0];
+  const shop = ps.filter(p => status(p).cls === 'bad').length;
+  const lastTotal = ps.reduce((s, p) => s + (+p.last ? +p.last * (12 / (+p.term || 12)) : annual(p)), 0);
+  const ch = lastTotal ? (total - lastTotal) / lastTotal : 0;
+  $('#stats').innerHTML = [
+    ['Annual premiums', money(total), `${money(total / 12)} a month`],
+    ['Change from last term', (ch >= 0 ? '+' : '−') + Math.abs(Math.round(ch * 100)) + '%', `${money(total - lastTotal)} a year`],
+    ['Next renewal', upcoming ? `${upcoming.d} days` : '—', upcoming ? `${esc(TYPES[upcoming.p.type].label)} · ${esc(upcoming.p.carrier)}` : 'Add a renewal date'],
+    ['Ready to shop', String(shop), shop ? 'renewing within 45 days' : 'nothing urgent'],
+  ].map(([k, v, s]) => `<div class="card stat"><div class="k">${k}</div><div class="v num">${v}</div><div class="s">${s}</div></div>`).join('');
+}
+function renderPolicies() {
+  renderStats();
+  const ps = [...state.policies].sort((a, b) => (daysUntil(a.renewal) || 9e9) - (daysUntil(b.renewal) || 9e9));
+  if (!ps.length) { $('#plist').innerHTML = `<div class="card empty">No policies yet. Add one from its declarations page; you only need the price, the renewal date and the coverage limits.</div>`; return; }
+  $('#plist').innerHTML = (state.example ? `<div class="small muted">These are example policies. Replace them with yours, or use "Clear all".</div>` : '') + ps.map(p => {
+    const st = status(p), t = TYPES[p.type], h = hints(p);
+    const last = +p.last ? +p.last * (12 / (+p.term || 12)) : 0, a = annual(p);
+    const ch = last ? Math.round((a - last) / last * 100) : null;
+    const covLine = t.fields.filter(f => p.cov?.[f.k] !== undefined && p.cov[f.k] !== '').slice(0, 3).map(f => `${f.label.split(',')[0].replace(' (Coverage A)', '')} ${fmtField(f, p.cov[f.k])}`).join(' · ');
+    return `<div class="card pol" data-id="${p.id}">
+      <div><div class="t">${esc(t.label)} · ${esc(p.carrier || 'Unnamed insurer')}</div><div class="c">${esc(CHANNELS[p.channel] || '')}${covLine ? ' · ' + esc(covLine) : ''}</div></div>
+      <div><div class="big num">${money(a)}<span class="small muted"> /yr</span></div><div class="c num">${money(+p.premium)} per ${+p.term === 6 ? '6 months' : +p.term === 1 ? 'month' : 'year'}${ch !== null ? ` · <span class="pill ${ch > 10 ? 'bad' : ch > 0 ? 'warn' : 'ok'}">${ch > 0 ? '+' : ''}${ch}%</span>` : ''}</div></div>
+      <div><span class="pill ${st.cls}">${st.text}</span><div class="c num" style="margin-top:4px">${p.renewal ? `Renews ${new Date(p.renewal + 'T00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}${st.d >= 0 ? ` · ${st.d} days` : ''}` : ''}</div></div>
+      <div class="acts">
+        <button class="btn primary sm" data-act="shop">Shop it</button>
+        <button class="btn sm" data-act="compare">Compare</button>
+        <button class="btn ghost sm" data-act="ics" title="Calendar reminder 45 days before renewal">Reminder</button>
+        <button class="btn ghost sm" data-act="edit">Edit</button>
+        <button class="btn ghost sm" data-act="del" aria-label="Delete policy">Delete</button>
+      </div>
+      ${h.length ? `<div class="hints">${h.map(x => `<div>${esc(x)}</div>`).join('')}</div>` : ''}
+    </div>`;
+  }).join('');
+}
+
+/* ---------- form components ----------
+   Patterns borrowed from open-source design systems: GOV.UK Design System
+   (one question per page, check answers, error summary, hint text) and
+   Adam Silver's Form Design Patterns (units as affixes, text inputs with inputmode instead of type=number). */
+const PRE = { k: '$', '$': '$' };
+const SUF = { k: 'thousand', '%': '% of dwelling', yr: 'years' };
+const parseNum = v => { const t = String(v ?? '').replace(/[$,\s]/g, '').replace(/k$/i, ''); if (t === '') return ''; const n = Number(t); return Number.isFinite(n) && n >= 0 ? n : NaN; };
+const fmtIn = (f, v) => v === '' || v === undefined || v === null ? '' : f.unit === '$' ? Number(v).toLocaleString('en-US') : String(v);
+const chipLabel = (f, v) => fmtField(f, v);
+
+function covField(f, val, idp, compact = false) {
+  const id = `${idp}-${f.k}`;
+  if (f.type === 'bool') {
+    const v = val === true ? 'yes' : val === false ? 'no' : '';
+    const seg = `<div class="segr" role="radiogroup" aria-labelledby="${id}-l">${[['yes', 'Yes'], ['no', 'No'], ['', 'Not sure']].map(([o, l], i) =>
+      `<label><input type="radio" name="${id}" id="${i ? id + '-' + i : id}" value="${o}" data-covbool="${f.k}" ${v === o ? 'checked' : ''}/><span>${l}</span></label>`).join('')}</div>`;
+    return compact
+      ? `<div class="q" data-k="${f.k}"><span class="q-label" id="${id}-l" title="${esc(f.hint || '')}">${esc(f.label)}</span>${seg}<div class="note" id="${id}-note"></div></div>`
+      : `<div class="q" data-k="${f.k}"><span class="q-label" id="${id}-l">${esc(f.label)}</span>${f.hint ? `<div class="q-hint">${esc(f.hint)}</div>` : ''}${seg}</div>`;
+  }
+  const input = `<div class="affix">${PRE[f.unit] ? `<span>${PRE[f.unit]}</span>` : ''}<input id="${id}" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" data-cov="${f.k}" value="${esc(fmtIn(f, val))}"${f.hint && !compact ? ` aria-describedby="${id}-hint"` : ''}/>${SUF[f.unit] ? `<span>${SUF[f.unit]}</span>` : ''}</div>`;
+  const label = `<label class="q-label" for="${id}"${compact && f.hint ? ` title="${esc(f.hint)}"` : ''}>${esc(f.label)}${f.sub ? ` <span class="q-sub">${compact ? '' : esc(f.sub)}</span>` : ''}</label>`;
+  if (compact) return `<div class="q" data-k="${f.k}">${label}${input}<div class="note" id="${id}-note"></div></div>`;
+  const chips = f.presets ? `<div class="presets" role="group" aria-label="Common amounts for ${esc(f.label.toLowerCase())}">${f.presets.map(v => `<button type="button" class="chip" data-set="${v}" aria-pressed="${+val === v}">${chipLabel(f, v)}</button>`).join('')}</div>` : '';
+  return `<div class="q" data-k="${f.k}">${label}${f.hint ? `<div class="q-hint" id="${id}-hint">${esc(f.hint)}</div>` : ''}${input}${chips}</div>`;
+}
+/* Read coverage inputs. Typing 300000 into a "thousand" field is read as 300. */
+function readCov(root, type) {
+  const cov = {}, errors = [];
+  for (const f of TYPES[type].fields) {
+    if (f.type === 'bool') { const c = root.querySelector(`[data-covbool="${f.k}"]:checked`); cov[f.k] = !c || c.value === '' ? '' : c.value === 'yes'; continue; }
+    const el = root.querySelector(`[data-cov="${f.k}"]`); if (!el) continue;
+    let n = parseNum(el.value);
+    if (Number.isNaN(n)) { errors.push({ id: el.id, msg: `Enter ${f.label.toLowerCase()} as a number, like ${f.presets ? fmtIn(f, f.presets[1] ?? f.presets[0]) : '300'}` }); continue; }
+    if (f.unit === 'k' && n >= 10000) n = n / 1000;
+    cov[f.k] = n;
+  }
+  return { cov, errors };
+}
+document.addEventListener('click', e => {
+  const c = e.target.closest('.chip[data-set]'); if (!c) return;
+  const inp = c.closest('.q').querySelector('input'); const f = fieldOf(inp);
+  inp.value = fmtIn(f || {}, +c.dataset.set); inp.dispatchEvent(new Event('input', { bubbles: true })); inp.focus();
+});
+document.addEventListener('input', e => {
+  const q = e.target.closest('.q'); if (!q) return;
+  const v = parseNum(e.target.value);
+  q.querySelectorAll('.chip[data-set]').forEach(c => c.setAttribute('aria-pressed', String(v !== '' && +c.dataset.set === v)));
+});
+function fieldOf(inp) { const k = inp?.dataset.cov; for (const t of Object.values(TYPES)) { const f = t.fields.find(x => x.k === k); if (f) return f; } return null; }
+
+function clearErrors(root) { root.querySelectorAll('.q.has-err').forEach(q => { q.classList.remove('has-err'); q.querySelector('.q-err')?.remove(); }); }
+function markErrors(root, errors) {
+  clearErrors(root);
+  for (const er of errors) {
+    const q = root.querySelector('#' + er.id)?.closest('.q'); if (!q) continue;
+    q.classList.add('has-err');
+    const note = q.querySelector('.note');
+    if (note) { note.textContent = er.msg; note.className = 'note'; continue; }
+    const m = document.createElement('p'); m.className = 'q-err'; m.id = er.id + '-err'; m.innerHTML = `<span class="vh">Error: </span>${esc(er.msg)}`;
+    const after = q.querySelector('.q-hint') || q.querySelector('.q-label'); if (after) after.after(m); else q.prepend(m);
+  }
+}
+const errSummary = errors => `<div class="err-sum" role="alert" tabindex="-1"><h3>There is a problem</h3><ul>${errors.map(e => `<li><a href="#${e.id}" data-jump="${e.id}">${esc(e.msg)}</a></li>`).join('')}</ul></div>`;
+const radioCard = (name, value, checked, title, hint, icon = '', id) => `<label class="rc"><input type="radio" name="${name}" value="${value}" id="${id || name + '-' + value}" ${checked ? 'checked' : ''}/>${icon}<span class="rc-t"><b>${esc(title)}</b>${hint ? `<small>${esc(hint)}</small>` : ''}</span><span class="tick" aria-hidden="true"></span></label>`;
+const typeOpts = sel => Object.entries(TYPES).map(([k, t]) => `<option value="${k}" ${k === sel ? 'selected' : ''}>${t.label}</option>`).join('');
+const TERMS = [[6, 'Every 6 months'], [12, 'Every year'], [1, 'Every month']];
+const perWord = t => +t === 6 ? 'every 6 months' : +t === 1 ? 'a month' : 'a year';
+function shopOpts() { const y = new Date().getFullYear(); return [['', 'Choose one'], [y, 'This year'], [y - 1, 'Last year'], [y - 2, '2 years ago'], [y - 3, '3 or more years ago'], ['never', 'I’ve never compared']]; }
+const shopLabel = v => (shopOpts().find(([k]) => String(k) === String(v)) || [, 'Not given'])[1];
+const knownCarriers = () => [...new Set([...state.policies, ...state.quotes].map(x => x.carrier).filter(Boolean))];
+
+/* ---------- add / edit policy: one question per step, then check answers ---------- */
+const STEPS = ['type', 'insurer', 'price', 'renewal', 'coverage', 'check'];
+const wz = { el: $('#wizard'), p: null, isNew: false, i: 0, back: false, dirty: false };
+
+const STEP = {
+  type: p => ({ html: `<h2 class="wz-q" id="wz-q">What kind of insurance is it?</h2>
+    <div class="q"><div class="cards" role="radiogroup" aria-labelledby="wz-q">${Object.entries(TYPES).map(([k, t]) => radioCard('type', k, p.type === k, t.label, t.blurb, ICON[k])).join('')}</div></div>`,
+    read(root) { const v = root.querySelector('[name=type]:checked')?.value; if (!v) return [{ id: 'type-auto', msg: 'Choose the kind of insurance' }]; if (v !== p.type) { p.type = v; p.cov = {}; } return []; } }),
+  insurer: p => ({ html: `<h2 class="wz-q" id="wz-q">Who is it with?</h2>
+    <div class="q"><label class="q-label" for="wz-carrier">Insurer</label><div class="q-hint">The company name on your bill.</div>
+      <input class="txt" id="wz-carrier" value="${esc(p.carrier)}" autocomplete="off" list="wz-known"/><datalist id="wz-known">${knownCarriers().map(c => `<option value="${esc(c)}">`).join('')}</datalist></div>
+    <div class="q"><span class="q-label" id="wz-ch-l">How did you buy it?</span><div class="q-hint">When you shop, Policy Desk points out the channels you haven’t tried.</div>
+      <div class="cards list" role="radiogroup" aria-labelledby="wz-ch-l">${Object.keys(CHANNELS).map(k => radioCard('channel', k, (p.channel || 'unknown') === k, CHANNELS[k], CHANNEL_HINT[k])).join('')}</div></div>`,
+    read(root) { p.carrier = $('#wz-carrier', root).value.trim(); p.channel = root.querySelector('[name=channel]:checked')?.value || 'unknown';
+      return p.carrier ? [] : [{ id: 'wz-carrier', msg: 'Enter the insurer’s name' }]; } }),
+  price: p => ({ html: `<h2 class="wz-q" id="wz-q">What do you pay?</h2>
+    <div class="q"><label class="q-label" for="wz-premium">Premium</label><div class="q-hint" id="wz-premium-hint">The total on your bill for one payment period, including fees.</div>
+      <div class="affix"><span>$</span><input id="wz-premium" type="text" inputmode="decimal" autocomplete="off" aria-describedby="wz-premium-hint" value="${esc(fmtIn({ unit: '$' }, p.premium))}"/></div></div>
+    <div class="q"><span class="q-label" id="wz-term-l">How often</span>
+      <div class="segr" role="radiogroup" aria-labelledby="wz-term-l">${TERMS.map(([v, l]) => `<label><input type="radio" name="term" value="${v}" id="term-${v}" ${+p.term === v ? 'checked' : ''}/><span>${l}</span></label>`).join('')}</div>
+      <p class="live" id="wz-yr" aria-live="polite"></p></div>
+    <div class="q"><label class="q-label" for="wz-last">Last term’s premium <span class="q-sub">(optional)</span></label><div class="q-hint" id="wz-last-hint">For the same period. It’s used to spot price rises. Leave blank if you don’t know.</div>
+      <div class="affix"><span>$</span><input id="wz-last" type="text" inputmode="decimal" autocomplete="off" aria-describedby="wz-last-hint" value="${esc(fmtIn({ unit: '$' }, p.last))}"/></div></div>
+    <div class="q"><label class="q-label" for="wz-shopped">When did you last compare prices? <span class="q-sub">(optional)</span></label>
+      <select class="txt" id="wz-shopped" style="max-width:280px">${shopOpts().map(([v, l]) => `<option value="${v}" ${String(p.shopped) === String(v) ? 'selected' : ''}>${l}</option>`).join('')}</select></div>`,
+    read(root) {
+      const errs = [], pr = parseNum($('#wz-premium', root).value), la = parseNum($('#wz-last', root).value);
+      if (pr === '' || pr === 0) errs.push({ id: 'wz-premium', msg: 'Enter what you pay, like 1,146' });
+      else if (Number.isNaN(pr)) errs.push({ id: 'wz-premium', msg: 'Enter the premium as a number, like 1,146' });
+      if (Number.isNaN(la)) errs.push({ id: 'wz-last', msg: 'Enter last term’s premium as a number, or leave it blank' });
+      p.premium = Number.isNaN(pr) ? p.premium : pr; p.last = Number.isNaN(la) ? p.last : la;
+      p.term = +(root.querySelector('[name=term]:checked')?.value || 12);
+      const sh = $('#wz-shopped', root).value; p.shopped = sh === '' || sh === 'never' ? sh : +sh;
+      return errs; } }),
+  renewal: p => ({ skip: 'I’ll add it later', html: `<h2 class="wz-q" id="wz-q">When does it renew?</h2>
+    <div class="q"><label class="q-label" for="wz-renewal">Renewal date</label><div class="q-hint">On your declarations page it’s the end of the “Policy period”.</div>
+      <input class="txt" type="date" id="wz-renewal" value="${esc(p.renewal)}" style="max-width:220px"/><p class="live" id="wz-days" aria-live="polite"></p></div>`,
+    read(root) { p.renewal = $('#wz-renewal', root).value; return []; } }),
+  coverage: p => ({ skip: 'Skip for now', html: `<h2 class="wz-q" id="wz-q">What does it cover?</h2>
+    <p class="wz-lede">Copy these from your declarations page. Leave anything blank that you can’t find.</p>
+    ${TYPES[p.type].fields.map(f => covField(f, p.cov?.[f.k], 'wz')).join('')}`,
+    read(root) { const r = readCov(root, p.type); if (!r.errors.length) p.cov = r.cov; return r.errors; } }),
+  check: p => {
+    const t = TYPES[p.type], row = (k, v, step) => `<div class="sl-row"><dt>${esc(k)}</dt><dd>${v}</dd><dd class="sl-act"><a href="#" data-goto="${step}">Change<span class="vh"> ${esc(k.toLowerCase())}</span></a></dd></div>`;
+    const none = '<span class="sl-empty">Not given</span>';
+    return { html: `<h2 class="wz-q" id="wz-q">${wz.isNew ? 'Check your policy' : `${esc(t.label)} · ${esc(p.carrier)}`}</h2>
+      <p class="wz-lede">${wz.isNew ? 'Make sure this matches your declarations page.' : 'Change anything that’s different on your latest declarations page.'}</p>
+      <dl class="sl">
+        ${row('Type', esc(t.label), 'type')}
+        ${row('Insurer', esc(p.carrier), 'insurer')}
+        ${row('Bought through', esc(CHANNELS[p.channel] || 'Not sure'), 'insurer')}
+        ${row('Premium', `<span class="num">${money(+p.premium)} ${perWord(p.term)}</span>${+p.term !== 12 ? ` <span class="muted num">(${money(annual(p))} a year)</span>` : ''}`, 'price')}
+        ${row('Last term', p.last ? `<span class="num">${money(+p.last)}</span>` : none, 'price')}
+        ${row('Last compared', p.shopped === '' || p.shopped === undefined ? none : esc(shopLabel(p.shopped)), 'price')}
+        ${row('Renews', p.renewal ? esc(new Date(p.renewal + 'T00:00').toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })) : none, 'renewal')}
+      </dl>
+      <h3 class="sl-h">Coverage</h3>
+      <dl class="sl">${t.fields.map(f => row(f.label, p.cov?.[f.k] === '' || p.cov?.[f.k] === undefined ? none : `<span class="num">${esc(fmtField(f, p.cov[f.k]))}</span>`, 'coverage')).join('')}</dl>`,
+      read() { return []; } };
+  },
+};
+
+function openWizard(p) {
+  wz.isNew = !p; wz.dirty = false; wz.back = false;
+  wz.p = p ? structuredClone(p) : { id: uid(), type: '', carrier: '', channel: '', premium: '', term: 12, renewal: '', last: '', shopped: '', cov: {} };
+  wz.i = wz.isNew ? 0 : STEPS.indexOf('check');
+  drawWizard();
+  wz.el.showModal();
+  focusStep();
+}
+function drawWizard(errors = []) {
+  const step = STEPS[wz.i], def = STEP[step](wz.p), n = STEPS.length - 1;
+  const showBack = wz.i > 0 && (wz.isNew || step !== 'check');
+  const primary = step === 'check' ? (wz.isNew ? 'Add policy' : 'Save changes') : wz.back ? 'Save and go back' : 'Continue';
+  wz.el.innerHTML = `<form class="wz" novalidate>
+    <div class="wz-top">
+      <div>${showBack ? `<button type="button" class="btn ghost sm" data-wz="back">← Back</button>` : ''}</div>
+      <span class="wz-step">${step === 'check' ? (wz.isNew ? 'Review' : 'Edit policy') : `Question ${wz.i + 1} of ${n}`}</span>
+      <button type="button" class="btn ghost sm" data-wz="close" aria-label="Close">✕</button>
+    </div>
+    <div class="wz-prog" aria-hidden="true"><i style="width:${(wz.isNew ? (wz.i + 1) / STEPS.length : 1) * 100}%"></i></div>
+    <div class="wz-body">${errors.length ? errSummary(errors) : ''}${def.html}</div>
+    <div class="wz-foot">
+      <button class="btn primary lg" type="submit">${primary}</button>
+      ${def.skip && !wz.back ? `<button type="button" class="btn ghost lg" data-wz="skip">${def.skip}</button>` : ''}
+      ${step === 'check' && !wz.isNew ? `<button type="button" class="btn ghost lg danger" data-wz="delete">Delete policy</button>` : ''}
+    </div></form>`;
+  if (errors.length) markErrors(wz.el, errors);
+  liveUpdate();
+}
+function focusStep() {
+  const sum = wz.el.querySelector('.err-sum');
+  if (sum) return sum.focus();
+  const first = wz.el.querySelector('.wz-body input:checked, .wz-body input:not([type=radio]), .wz-body select, .wz-body input[type=radio]');
+  (first || wz.el.querySelector('[type=submit]')).focus();
+}
+function go(i) { wz.i = i; drawWizard(); focusStep(); wz.el.querySelector('.wz-body').scrollTop = 0; }
+function liveUpdate() {
+  const yr = $('#wz-yr', wz.el);
+  if (yr) {
+    const pr = parseNum($('#wz-premium', wz.el).value), t = +(wz.el.querySelector('[name=term]:checked')?.value || 12);
+    yr.innerHTML = pr > 0 && t !== 12 ? `That’s <b class="num">${money(pr * 12 / t)}</b> a year.` : '';
+  }
+  const days = $('#wz-days', wz.el);
+  if (days) {
+    const v = $('#wz-renewal', wz.el).value, d = v ? daysUntil(v) : NaN;
+    days.innerHTML = isNaN(d) ? '' : d < 0 ? 'That date has passed. Use the next renewal date.' : `That’s in <b class="num">${d} days</b>. You’ll see “Shop now” ${d <= 45 ? 'right away' : `from ${new Date(new Date(v + 'T00:00').getTime() - 45 * 864e5).toLocaleDateString('en-US', { month: 'long', day: 'numeric' })}`}.`;
+  }
+}
+function savePolicy() {
+  const p = wz.p; state.example = false;
+  const i = state.policies.findIndex(x => x.id === p.id);
+  if (i >= 0) state.policies[i] = p; else state.policies.push(p);
+  save(); wz.dirty = false; wz.el.close(); renderPolicies();
+  requestAnimationFrame(() => { const c = document.querySelector(`.pol[data-id="${p.id}"]`); c?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); c?.animate([{ boxShadow: '0 0 0 2px var(--color-accent)' }, { boxShadow: '0 0 0 0 transparent' }], 1400); });
+}
+wz.el.addEventListener('submit', e => {
+  e.preventDefault();
+  const step = STEPS[wz.i];
+  if (step === 'check') return savePolicy();
+  const errs = STEP[step](wz.p).read(wz.el);
+  if (errs.length) { drawWizard(errs); focusStep(); return; }
+  wz.dirty = true;
+  if (wz.back) { wz.back = false; go(STEPS.indexOf('check')); } else go(wz.i + 1);
+});
+wz.el.addEventListener('click', e => {
+  const a = e.target.closest('[data-wz],[data-goto],[data-jump]'); if (!a) return;
+  if (a.dataset.jump) { e.preventDefault(); const el = $('#' + a.dataset.jump, wz.el); el?.focus(); el?.scrollIntoView({ block: 'center' }); return; }
+  if (a.dataset.goto) { e.preventDefault(); wz.back = true; go(STEPS.indexOf(a.dataset.goto)); return; }
+  const act = a.dataset.wz;
+  if (act === 'back') { if (wz.back) { wz.back = false; go(STEPS.indexOf('check')); } else go(wz.i - 1); }
+  if (act === 'skip') go(wz.i + 1);
+  if (act === 'close') closeWizard();
+  if (act === 'delete' && confirm(`Delete the ${TYPES[wz.p.type].label.toLowerCase()} policy from ${wz.p.carrier}? This can’t be undone.`)) {
+    state.policies = state.policies.filter(x => x.id !== wz.p.id); state.quotes = state.quotes.filter(q => q.base !== wz.p.id); save(); wz.el.close(); renderPolicies();
+  }
+});
+wz.el.addEventListener('input', () => { wz.dirty = true; liveUpdate(); });
+wz.el.addEventListener('change', liveUpdate);
+function closeWizard() { if (!wz.dirty || confirm(wz.isNew ? 'Discard this policy?' : 'Discard your changes?')) { wz.dirty = false; wz.el.close(); } }
+wz.el.addEventListener('cancel', e => { e.preventDefault(); closeWizard(); });
+
+function downloadIcs(p) {
+  if (!p.renewal) return alert('Add a renewal date first.');
+  const r = new Date(p.renewal + 'T00:00'), s = new Date(r); s.setDate(s.getDate() - 45);
+  const d = x => iso(x).replace(/-/g, ''), nx = new Date(s); nx.setDate(nx.getDate() + 1);
+  const t = TYPES[p.type].label;
+  const escI = v => String(v).replace(/[\\;,]/g, m => '\\' + m);
+  const ics = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Policy Desk//EN', 'BEGIN:VEVENT', `UID:${p.id}-${d(r)}@policy-desk`,
+    `DTSTAMP:${new Date().toISOString().replace(/[-:]/g, '').slice(0, 15)}Z`, `DTSTART;VALUE=DATE:${d(s)}`, `DTEND;VALUE=DATE:${d(nx)}`,
+    `SUMMARY:${escI(`Shop ${t.toLowerCase()} insurance — ${p.carrier || 'policy'} renews ${iso(r)}`)}`,
+    `DESCRIPTION:${escI('Get three quotes on the same coverage: one direct insurer, one captive agent, one independent agent. Compare them in Policy Desk.')}`,
+    'BEGIN:VALARM', 'TRIGGER:PT9H', 'ACTION:DISPLAY', 'DESCRIPTION:Insurance renewal coming up', 'END:VALARM', 'END:VEVENT', 'END:VCALENDAR'].join('\r\n');
+  saveFile(new Blob([ics], { type: 'text/calendar' }), `renewal-${p.type}-${iso(r)}.ics`);
+}
+function saveFile(blob, name) {
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name;
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+}
+
+$('#plist').addEventListener('click', e => {
+  const b = e.target.closest('[data-act]'); if (!b) return;
+  const p = state.policies.find(x => x.id === b.closest('.pol').dataset.id); if (!p) return;
+  if (b.dataset.act === 'edit') openWizard(p);
+  if (b.dataset.act === 'del' && confirm(`Delete the ${TYPES[p.type].label.toLowerCase()} policy from ${p.carrier || 'this insurer'}?`)) { state.policies = state.policies.filter(x => x !== p); state.quotes = state.quotes.filter(q => q.base !== p.id); save(); renderPolicies(); }
+  if (b.dataset.act === 'ics') downloadIcs(p);
+  if (b.dataset.act === 'shop') openShop(p);
+  if (b.dataset.act === 'compare') { cmp.base = p.id; cmp.type = p.type; show('compare'); }
+});
+$('#addPolicy').onclick = () => openWizard();
+$('#exportBtn').onclick = () => saveFile(new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' }), `policy-desk-${iso(new Date())}.json`);
+$('#importFile').onchange = async e => {
+  const f = e.target.files[0]; if (!f) return;
+  try { const d = JSON.parse(await f.text()); if (!Array.isArray(d.policies)) throw 0; state = { example: false, policies: d.policies, quotes: d.quotes || [] }; save(); renderPolicies(); }
+  catch { alert('That file is not a Policy Desk export.'); }
+  e.target.value = '';
+};
+$('#resetBtn').onclick = () => { if (confirm('Replace everything with the example policies?')) { state = examples(); save(); renderPolicies(); } };
+$('#clearBtn').onclick = () => { if (confirm('Delete all policies and quotes in this browser?')) { state = { example: false, policies: [], quotes: [] }; save(); renderPolicies(); } };
+
+/* ---------- compare view ---------- */
+const cmp = { base: '', type: 'auto' };
+function baseline() { return state.policies.find(p => p.id === cmp.base) || null; }
+function renderCompare() {
+  const pol = state.policies;
+  if (cmp.base && !baseline()) cmp.base = '';
+  if (!cmp.base && pol.length && !cmp.touched) { cmp.base = pol[0].id; cmp.type = pol[0].type; }
+  $('#cmpBase').innerHTML = `<option value="">No current policy (first quote is the reference)</option>` + pol.map(p => `<option value="${p.id}" ${p.id === cmp.base ? 'selected' : ''}>${esc(TYPES[p.type].label)} · ${esc(p.carrier || 'Unnamed')} · ${money(annual(p))}/yr</option>`).join('');
+  $('#cmpType').innerHTML = typeOpts(cmp.type);
+  $('#cmpType').disabled = !!cmp.base;
+  drawQuoteForm();
+  drawResults();
+}
+$('#cmpBase').onchange = e => { cmp.touched = true; cmp.base = e.target.value; const b = baseline(); if (b) cmp.type = b.type; renderCompare(); };
+$('#cmpType').onchange = e => { cmp.type = e.target.value; renderCompare(); };
+
+function drawQuoteForm() {
+  const b = baseline(), el = $('#quoteForm'), t = TYPES[cmp.type];
+  const term = b ? +b.term : 12;
+  el.innerHTML = `<form id="qf" novalidate>
+    <h3>Add a quote</h3>
+    <p class="small muted" style="margin-top:4px;max-width:70ch">${b ? `Coverage starts as your current ${esc(t.label.toLowerCase())} policy. Change only what this quote does differently; anything that covers less is flagged as you type.` : 'Enter the coverage exactly as the quote shows it. The first quote becomes the reference.'}</p>
+    <details class="paste" id="qf-pastebox"><summary>Paste a quote from an email or quote page</summary>
+      <textarea class="mono-area" id="qf-paste" placeholder="Paste the agent’s email or the text of the quote page here"></textarea>
+      <div class="row" style="margin-top:10px"><button type="button" class="btn" id="qf-parse">Fill in the form</button></div>
+      <p class="found" id="qf-found" aria-live="polite"></p></details>
+    <div class="qgrid">
+      <div class="q"><label class="q-label" for="qf-carrier">Insurer</label><input class="txt" id="qf-carrier" autocomplete="off" list="qf-known"/><datalist id="qf-known">${knownCarriers().map(c => `<option value="${esc(c)}">`).join('')}</datalist><div class="note"></div></div>
+      <div class="q"><label class="q-label" for="qf-channel">Quoted through</label><select class="txt" id="qf-channel">${Object.entries(CHANNELS).filter(([k]) => k !== 'unknown').map(([k, l]) => `<option value="${k}">${l}</option>`).join('')}</select><div class="note"></div></div>
+      <div class="q"><label class="q-label" for="qf-premium">Premium</label><div class="affix"><span>$</span><input id="qf-premium" type="text" inputmode="decimal" autocomplete="off"/></div><div class="note" id="qf-premium-note"></div></div>
+      <div class="q"><span class="q-label" id="qf-term-l">Paid</span><div class="segr" role="radiogroup" aria-labelledby="qf-term-l">${TERMS.map(([v, l]) => `<label><input type="radio" name="qterm" value="${v}" ${term === v ? 'checked' : ''}/><span>${l.replace('Every ', '').replace('6 months', '6 mo').replace('year', 'Year').replace('month', 'Month')}</span></label>`).join('')}</div><div class="note"></div></div>
+    </div>
+    <div class="sect">Coverage on this quote</div>
+    <div class="qgrid">${t.fields.map(f => covField(f, b ? b.cov?.[f.k] : undefined, 'qf', true)).join('')}</div>
+    <div class="row" style="margin-top:16px"><button class="btn primary lg" type="submit">Add quote</button><button class="btn ghost lg" type="reset">Clear</button></div>
+  </form>`;
+  quoteDiffs();
+}
+/* Live: compare each coverage input with the current policy as you type. */
+function quoteDiffs() {
+  const b = baseline(), form = $('#qf'); if (!form) return;
+  for (const f of TYPES[cmp.type].fields) {
+    const note = $(`#qf-${f.k}-note`, form); if (!note) continue;
+    const q = note.closest('.q'); if (q.classList.contains('has-err')) continue;
+    note.className = 'note'; note.textContent = '';
+    if (!b) continue;
+    const a = b.cov?.[f.k]; let v;
+    if (f.type === 'bool') { const c = form.querySelector(`[data-covbool="${f.k}"]:checked`); v = !c || c.value === '' ? '' : c.value === 'yes'; }
+    else { v = parseNum($(`#qf-${f.k}`, form).value); if (f.unit === 'k' && v >= 10000) v /= 1000; }
+    if (a === '' || a === undefined || v === '' || Number.isNaN(v) || +a === +v) continue;
+    const worse = f.better === 'higher' ? +v < +a : +v > +a;
+    note.className = 'note ' + (worse ? 'less' : 'more');
+    note.textContent = f.type === 'bool' ? `Yours: ${a ? 'Yes' : 'No'}` : `${+v > +a ? 'Higher' : 'Lower'} than your ${fmtField(f, a)}${worse ? ' · covers less' : ''}`;
+  }
+}
+$('#quoteForm').addEventListener('input', e => {
+  const q = e.target.closest('.q'); if (q?.classList.contains('has-err')) { q.classList.remove('has-err'); const n = q.querySelector('.note'); if (n) n.textContent = ''; }
+  quoteDiffs();
+});
+$('#quoteForm').addEventListener('change', quoteDiffs);
+$('#quoteForm').addEventListener('reset', () => setTimeout(() => drawQuoteForm()));
+$('#quoteForm').addEventListener('submit', e => {
+  e.preventDefault();
+  const form = $('#qf'), errs = [];
+  const pr = parseNum($('#qf-premium', form).value);
+  if (pr === '' || pr === 0) errs.push({ id: 'qf-premium', msg: 'Enter the quoted premium' });
+  else if (Number.isNaN(pr)) errs.push({ id: 'qf-premium', msg: 'Enter a number, like 1,020' });
+  const r = readCov(form, cmp.type); errs.push(...r.errors);
+  if (errs.length) { markErrors(form, errs); $('#' + errs[0].id).focus(); return; }
+  state.quotes.push({ id: uid(), base: cmp.base || null, type: cmp.type, carrier: $('#qf-carrier', form).value.trim() || `Quote ${state.quotes.length + 1}`,
+    channel: $('#qf-channel', form).value, premium: pr, term: +(form.querySelector('[name=qterm]:checked')?.value || 12), cov: r.cov });
+  save(); drawQuoteForm(); drawResults();
+  $('#cmpOut').scrollIntoView({ behavior: 'smooth', block: 'start' });
+});
+
+/* Compare one quote's coverage with the reference, field by field. */
+function covDiff(ref, q, type) {
+  const less = [], more = [];
+  for (const f of TYPES[type].fields) {
+    const a = ref.cov?.[f.k], b = q.cov?.[f.k];
+    if (a === '' || a === undefined || b === '' || b === undefined) continue;
+    const av = f.type === 'bool' ? +!!a : +a, bv = f.type === 'bool' ? +!!b : +b;
+    if (av === bv) continue;
+    const worse = f.better === 'higher' ? bv < av : bv > av;
+    (worse ? less : more).push({ f, a, b });
+  }
+  return { less, more };
+}
+const mainDed = (type, cov) => { const f = TYPES[type].fields.find(x => x.main); return f ? (+cov?.[f.k] || 0) : 0; };
+
+function drawResults() {
+  const b = baseline();
+  const qs = state.quotes.filter(q => q.type === cmp.type && (q.base || null) === (cmp.base || null));
+  const out = $('#cmpOut');
+  if (!qs.length) { out.innerHTML = `<div class="card empty">No quotes yet for this comparison. Get one from each channel (direct, captive agent, independent agent) and add them above.</div>`; return; }
+  const ref = b || qs[0];
+  const refAnnual = annual(ref), refDed = mainDed(cmp.type, ref.cov);
+  const rows = [...(b ? [{ ...b, isBase: true }] : []), ...qs].map(q => {
+    const a = annual(q), d = q === ref || q.isBase ? { less: [], more: [] } : covDiff(ref, q, cmp.type);
+    const ded = mainDed(cmp.type, q.cov), save = refAnnual - a;
+    let breakEven = null;
+    if (!q.isBase && q !== ref && ded > refDed && save > 0) breakEven = (ded - refDed) / save;
+    return { q, a, d, ded, save, breakEven, bad: a + ded, like: d.less.length === 0 };
+  }).sort((x, y) => x.a - y.a);
+
+  const mainF = TYPES[cmp.type].fields.find(x => x.main);
+  const chip = (cls, t) => `<span class="pill ${cls}">${esc(t)}</span>`;
+  const table = `<div class="card tablewrap"><table>
+    <thead><tr><th>Insurer</th><th class="r">Per year</th><th class="r">vs ${b ? 'current' : 'reference'}</th><th>Coverage vs ${b ? 'current' : 'reference'}</th>${mainF ? '<th class="r">Bad year*</th>' : ''}<th class="r">Deductible break-even</th><th></th></tr></thead>
+    <tbody>${rows.map(r => `<tr class="${r.q.isBase ? 'base' : ''}">
+      <td><b>${esc(r.q.carrier)}</b><div class="small muted">${r.q.isBase ? 'Your current policy' : esc(CHANNELS[r.q.channel] || '')}</div></td>
+      <td class="r num"><b>${money(r.a)}</b></td>
+      <td class="r num">${r.q.isBase || r.q === ref ? '—' : r.save >= 0 ? `<span style="color:var(--color-on-success-muted)">saves ${money(r.save)}</span>` : `costs ${money(-r.save)} more`}</td>
+      <td><div class="chips">${r.q.isBase || r.q === ref ? chip('neutral', 'reference') : (r.d.less.length || r.d.more.length) ? [
+          ...r.d.less.map(x => chip('bad', `${x.f.label.split(',')[0]} ${fmtField(x.f, x.b)} (was ${fmtField(x.f, x.a)})`)),
+          ...r.d.more.map(x => chip('ok', `${x.f.label.split(',')[0]} ${fmtField(x.f, x.b)}`))].join('') : chip('ok', 'Same coverage')}</div></td>
+      ${mainF ? `<td class="r num">${money(r.bad)}</td>` : ''}
+      <td class="r num">${r.breakEven === null ? '—' : `${r.breakEven.toFixed(1)} yrs`}</td>
+      <td class="r">${r.q.isBase ? '' : `<button class="btn ghost sm" data-delq="${r.q.id}" aria-label="Remove quote">Remove</button>`}</td>
+    </tr>`).join('')}</tbody></table>
+    ${mainF ? `<p class="small muted" style="padding:10px 12px">*Bad year = a year's premium plus one ${esc(mainF.label.toLowerCase())}. It shows what a cheap, high-deductible policy really costs when you need it.</p>` : ''}</div>`;
+
+  const others = rows.filter(r => !r.q.isBase && r.q !== ref);
+  const likeWin = others.filter(r => r.like && r.save > 0).sort((x, y) => y.save - x.save)[0];
+  const trap = others.filter(r => !r.like && r.save > 0).sort((x, y) => y.save - x.save)[0];
+  const lines = [];
+  if (likeWin) lines.push(`<b>Best like-for-like:</b> ${esc(likeWin.q.carrier)} saves ${money(likeWin.save)} a year (${Math.round(likeWin.save / refAnnual * 100)}%) on equal or better coverage.`);
+  else lines.push(`<b>No quote beats ${b ? 'your current policy' : 'the reference'} on equal coverage yet.</b> ${b ? 'Your current price may be competitive. Try another channel before deciding.' : ''}`);
+  if (trap) lines.push(`<b>Cheaper because it covers less:</b> ${esc(trap.q.carrier)} saves ${money(trap.save)}, but ${trap.d.less.map(x => `${x.f.label.split(',')[0].toLowerCase()} goes from ${fmtField(x.f, x.a)} to ${fmtField(x.f, x.b)}`).join('; ')}. ${trap.breakEven !== null ? `It pays for its higher deductible after ${trap.breakEven.toFixed(1)} claim-free years.` : ''} Ask that insurer to requote with your current coverage.`);
+  const chans = new Set(rows.map(r => r.q.channel).filter(c => c && c !== 'unknown'));
+  if (chans.size < 3) lines.push(`<span class="muted">You have quotes from ${chans.size} of 3 channels. Missing: ${Object.keys(CHANNELS).filter(c => c !== 'unknown' && !chans.has(c)).map(c => CHANNELS[c].toLowerCase()).join(', ')}.</span>`);
+  out.innerHTML = `<div class="card verdict">${lines.map(l => `<p>${l}</p>`).join('')}</div>` + table;
+}
+$('#cmpOut').addEventListener('click', e => {
+  const id = e.target.closest('[data-delq]')?.dataset.delq; if (!id) return;
+  state.quotes = state.quotes.filter(q => q.id !== id); save(); drawResults();
+});
+
+/* ---------- learn: why the cheapest insurer differs per person ---------- */
+const SIM = {
+  factors: [
+    { k: 'age', label: 'Driver age', opts: [['young', '18–25'], ['mid', '26–64'], ['senior', '65+']], def: 'mid' },
+    { k: 'score', label: 'Insurance score', opts: [['low', 'Low'], ['mid', 'Average'], ['high', 'High']], def: 'mid' },
+    { k: 'claim', label: 'At-fault claim, 3 yrs', opts: [['no', 'None'], ['yes', 'One']], def: 'no' },
+    { k: 'area', label: 'Where you live', opts: [['urban', 'City'], ['suburb', 'Suburb'], ['rural', 'Rural']], def: 'suburb' },
+  ],
+  carriers: [
+    { name: 'Insurer A', base: 1300, age: { young: 1.9, mid: 1, senior: 1.1 }, score: { low: 1.7, mid: 1.15, high: .85 }, claim: { no: 1, yes: 1.45 }, area: { urban: 1.35, suburb: 1, rural: .85 } },
+    { name: 'Insurer B', base: 1450, age: { young: 1.5, mid: 1, senior: 1.25 }, score: { low: 1.25, mid: 1.05, high: .95 }, claim: { no: 1, yes: 1.7 }, area: { urban: 1.15, suburb: 1, rural: .9 } },
+    { name: 'Insurer C', base: 1200, age: { young: 2.2, mid: 1.05, senior: 1 }, score: { low: 2.0, mid: 1.2, high: .8 }, claim: { no: 1, yes: 1.3 }, area: { urban: 1.5, suburb: 1.05, rural: .8 } },
+  ],
+  pick: {},
+};
+function renderSim() {
+  $('#sim').innerHTML = SIM.factors.map(f => `<div class="f"><label for="sim-${f.k}">${f.label}</label><select id="sim-${f.k}" data-sim="${f.k}">${f.opts.map(([v, l]) => `<option value="${v}" ${(SIM.pick[f.k] || f.def) === v ? 'selected' : ''}>${l}</option>`).join('')}</select></div>`).join('');
+  drawSim();
+}
+function drawSim() {
+  const p = Object.fromEntries(SIM.factors.map(f => [f.k, SIM.pick[f.k] || f.def]));
+  const prices = SIM.carriers.map(c => ({ c, v: SIM.factors.reduce((s, f) => s * c[f.k][p[f.k]], c.base) }));
+  const max = Math.max(...prices.map(x => x.v)), min = Math.min(...prices.map(x => x.v));
+  $('#simBars').innerHTML = prices.map(x => `<div class="bar ${x.v === min ? 'win' : ''}"><span>${x.c.name}</span><div class="track"><div class="fill" style="width:${(x.v / max * 100).toFixed(1)}%"></div></div><span class="num" style="text-align:right">${money(x.v)}/yr</span></div>`).join('')
+    + `<p class="small muted">Same person, same coverage: the spread is ${money(max - min)} a year (${Math.round((max - min) / min * 100)}%). The prices are invented to show the mechanism; real insurers use dozens of factors.</p>`;
+}
+$('#sim').addEventListener('change', e => { const k = e.target.dataset.sim; if (k) { SIM.pick[k] = e.target.value; drawSim(); } });
+
+/* ---------- shopping: make the people with comparison software work for you ---------- */
+const fmtDate = d => d.toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' });
+function rfqText(p) {
+  const t = TYPES[p.type], ren = p.renewal ? new Date(p.renewal + 'T00:00') : null;
+  const by = ren ? new Date(ren.getTime() - 21 * 864e5) : null;
+  const what = t.label.toLowerCase();
+  const cov = t.fields.filter(f => p.cov?.[f.k] !== '' && p.cov?.[f.k] !== undefined)
+    .map(f => `- ${f.label}${f.sub ? ` (${f.sub})` : ''}: ${fmtField(f, p.cov[f.k])}`);
+  const subject = `Quote request: ${what} insurance${ren ? `, renews ${fmtDate(ren)}` : ''}`;
+  const body = [
+    'Hi,', '',
+    `I’m shopping my ${what} insurance${ren ? ` before it renews on ${fmtDate(ren)}` : ''} and asking a few independent agents to quote it. Please quote the same or better coverage than I have now:`, '',
+    ...(cov.length ? cov : ['- (I’ll send my declarations page)']), '',
+    `Current insurer: ${p.carrier || 'n/a'}`,
+    `Current premium: ${money(+p.premium)} ${perWord(p.term)}`, '',
+    'For each insurer you can offer, please send:',
+    '- the premium and how often it’s paid',
+    '- the limits and deductibles it quotes',
+    '- any discounts it includes', '',
+    'If a lower price only comes with lower coverage, please tell me what changed.', '',
+    `${by ? `I’d like quotes by ${fmtDate(by)}. ` : ''}I’ll share ${p.type === 'auto' ? 'driver and vehicle' : p.type === 'life' ? 'health and age' : 'property'} details once you’re ready to run them.`, '',
+    'Thanks,',
+  ].join('\n');
+  return { subject, body };
+}
+const mailto = r => `mailto:?subject=${encodeURIComponent(r.subject)}&body=${encodeURIComponent(r.body)}`;
+const shopEl = $('#shop');
+let shopPolicy = null;
+function openShop(p) {
+  shopPolicy = p;
+  const r = rfqText(p), what = TYPES[p.type].label.toLowerCase();
+  shopEl.innerHTML = `<form class="wz" novalidate>
+    <div class="wz-top"><div></div><span class="wz-step">Shop this policy</span><button type="button" class="btn ghost sm" data-shop="close" aria-label="Close">✕</button></div>
+    <div class="wz-body">
+      <h2 class="wz-q" id="shop-q">Make insurers compete for your ${esc(what)} policy</h2>
+      <p class="wz-lede">You don’t need a broker’s software. The people who have it already work for free, because insurers pay them. Send one request three ways and let the quotes come to you.</p>
+      <div class="lanes">
+        <section class="lane"><div class="lane-h"><h3>1. Let independent agents compete</h3><span class="tag">reaches the most insurers · free</span></div>
+          <p>An independent agent puts one form through every insurer they’re appointed with, often dozens, using comparison software only agents can buy. Send this same request to three agents and each one shops the market for you.</p>
+          <label class="vh" for="rfq">Quote request email</label>
+          <textarea class="mono-area rfq" id="rfq">${esc(r.body)}</textarea>
+          <div class="row"><a class="btn primary" id="rfq-mail" href="${esc(mailto(r))}">Open in email</a><button type="button" class="btn" data-shop="copy">Copy text</button><a class="btn ghost" href="https://www.trustedchoice.com/" target="_blank" rel="noopener">Find independent agents ↗</a></div>
+          <p class="small">Edit anything first. Send it as separate emails or put the agents in BCC, so each one quotes on their own.</p>
+        </section>
+        <section class="lane"><div class="lane-h"><h3>2. One form, many insurers</h3><span class="tag">about 10 minutes</span></div>
+          <p>Online agencies send one questionnaire to 100+ insurers and show real prices. They often start from lower limits than yours, so set the coverage to match the request above before you compare.</p>
+          <div class="row"><a class="btn" href="https://www.compare.com/" target="_blank" rel="noopener">Compare.com ↗</a><a class="btn" href="https://insurify.com/" target="_blank" rel="noopener">Insurify ↗</a></div>
+        </section>
+        <section class="lane"><div class="lane-h"><h3>3. One quote the others can’t get</h3><span class="tag">fills the gap</span></div>
+          <p>Some large insurers sell only on their own website or through their own agents, so neither lane above includes them. ${p.channel === 'direct' ? 'You bought direct last time, so ask a captive agent from a different insurer.' : p.channel === 'captive' ? 'You bought from a captive agent last time, so get one quote from a direct insurer’s website.' : 'Get one quote from a direct insurer’s website or a captive agent.'}</p>
+        </section>
+        <section class="lane"><div class="lane-h"><h3>Quotes coming back?</h3></div>
+          <p>Paste an agent’s email or the text of a quote page. Policy Desk fills in the comparison and flags anything that covers less than you have now.</p>
+          <div class="row"><button type="button" class="btn primary" data-shop="paste">Add a quote</button></div>
+        </section>
+      </div>
+    </div></form>`;
+  shopEl.showModal();
+  $('#shop-q', shopEl).focus?.();
+}
+shopEl.addEventListener('input', e => { if (e.target.id === 'rfq') $('#rfq-mail', shopEl).href = mailto({ subject: rfqText(shopPolicy).subject, body: e.target.value }); });
+shopEl.addEventListener('click', async e => {
+  const a = e.target.closest('[data-shop]')?.dataset.shop; if (!a) return;
+  if (a === 'close') shopEl.close();
+  if (a === 'copy') { try { await navigator.clipboard.writeText($('#rfq', shopEl).value); toast('Copied the request'); } catch { $('#rfq', shopEl).select(); toast('Press Ctrl+C to copy'); } }
+  if (a === 'paste') { shopEl.close(); cmp.touched = true; cmp.base = shopPolicy.id; cmp.type = shopPolicy.type; show('compare'); const box = $('#qf-pastebox'); box.open = true; box.scrollIntoView({ block: 'center' }); $('#qf-paste').focus(); }
+});
+function toast(msg) {
+  const t = document.createElement('div'); t.className = 'toast'; t.setAttribute('role', 'status'); t.textContent = msg;
+  document.body.appendChild(t); setTimeout(() => t.remove(), 2600);
+}
+
+/* ---------- read a pasted quote: best effort, always shown back for checking ---------- */
+const LABELS = {
+  auto: { bi: 'bodily injury', pd: 'property damage', um: 'uninsured(?: motorist)?', coll: 'collision', comp: 'comprehensive|other than collision|\\bcomp\\b' },
+  home: { dwell: 'dwelling|coverage a\\b', pp: 'personal property|contents|coverage c\\b', liab: 'personal liability|liability|coverage e\\b', ded: 'all[- ]perils? deductible|aop deductible|deductible', wind: 'wind(?:storm)?\\s*(?:/|and|&)?\\s*hail' },
+  renters: { pp: 'personal property|contents', liab: 'liability', ded: 'deductible' },
+  umbrella: { limit: 'umbrella(?: limit)?|limit' },
+  life: { face: 'death benefit|coverage amount|face amount', years: 'term length|\\bterm\\b' },
+};
+function toUnit(f, v, suf) {
+  if (f.unit !== 'k') return v;
+  suf = (suf || '').toLowerCase();
+  if (suf === 'm' || suf === 'million') return v * 1000;
+  if (suf === 'k') return v;
+  return v >= 1000 ? v / 1000 : v;
+}
+function parseQuote(text, type) {
+  const T = String(text || '').replace(/ /g, ' ');
+  const out = { cov: {}, found: [] };
+  const n = x => Number(String(x).replace(/[$,\s]/g, ''));
+  const cm = T.match(/(?:carrier|insurer|insurance company|company|underwritten by)\s*[:\-–]\s*([^\n,;|]{2,40})/i);
+  if (cm) out.carrier = cm[1].trim();
+  // premium: a dollar amount near a price word, not near a coverage word
+  const monies = [...T.matchAll(/\$\s?(\d{1,3}(?:,\d{3})+(?:\.\d{1,2})?|\d+(?:\.\d{1,2})?)/g)].map(m => ({
+    v: n(m[1]), before: T.slice(Math.max(0, m.index - 50), m.index).toLowerCase(), after: T.slice(m.index, m.index + 40).toLowerCase() }));
+  const priceWord = /premium|total|price|quote[ds]?\b|cost|you(?:’|')?d pay|due|per month|\/\s?mo|monthly|6[\s-]?month|annual/;
+  const coverWord = /deductible|limit|liability|dwelling|property|injury|collision|comprehensive|coverage [a-f]\b|benefit/;
+  const prem = monies.find(m => priceWord.test(m.before.slice(-35) + m.after) && !coverWord.test(m.before.slice(-30)));
+  if (prem) {
+    out.premium = prem.v;
+    const ctx = prem.before.slice(-40) + ' ' + prem.after;
+    out.term = /6[\s-]?mo|six[\s-]?month|semi[\s-]?annual/.test(ctx) ? 6 : /\/\s?mo\b|per month|monthly|a month/.test(ctx) ? 1 : /annual|per year|\/\s?yr|12[\s-]?month|a year|yearly/.test(ctx) ? 12 : null;
+  }
+  const fields = TYPES[type].fields;
+  // split limits like 100/300/100 or $100,000/$300,000 (dates are skipped)
+  if (type === 'auto') {
+    for (const m of T.matchAll(/\$?(\d[\d,]*)\s*(k)?\s*\/\s*\$?(\d[\d,]*)\s*(k)?(?:\s*\/\s*\$?(\d[\d,]*)\s*(k)?)?/gi)) {
+      if (/\d{1,2}\/\d{1,2}\/\d{2,4}/.test(m[0])) continue;
+      const a = n(m[1]), b = n(m[3]); if (!(a >= 10 && b > a)) continue;
+      const before = T.slice(Math.max(0, m.index - 50), m.index).toLowerCase();
+      const k = v => v >= 1000 ? v / 1000 : v;
+      if (/uninsured|\bum\b|\buim\b/.test(before)) { if (out.cov.um === undefined) out.cov.um = k(b); }
+      else if (out.cov.bi === undefined) { out.cov.bi = k(b); if (m[5]) out.cov.pd = k(n(m[5])); }
+    }
+  }
+  for (const f of fields) {
+    if (f.type === 'bool' || out.cov[f.k] !== undefined) continue;
+    const lab = LABELS[type]?.[f.k]; if (!lab) continue;
+    const re = new RegExp(`(?:${lab})[^\\d$%\\n]{0,40}\\$?\\s?(\\d[\\d,]*(?:\\.\\d+)?)\\s*(k|m|million|%)?`, 'i');
+    const m = T.match(re); if (!m) continue;
+    let v = toUnit(f, n(m[1]), m[2]);
+    if (f.unit === 'yr' && v > 50) continue;
+    out.cov[f.k] = v;
+  }
+  if (fields.some(f => f.type === 'bool')) {
+    if (/replacement cost/i.test(T) && !/actual cash value/i.test(T)) out.cov.rc = true;
+    else if (/actual cash value|\bacv\b/i.test(T)) out.cov.rc = false;
+  }
+  if (out.premium) out.found.push(`premium <b>${money(out.premium)}</b>${out.term ? ' ' + perWord(out.term) : ''}`);
+  if (out.carrier) out.found.push(`insurer <b>${esc(out.carrier)}</b>`);
+  for (const f of fields) if (out.cov[f.k] !== undefined) out.found.push(`${esc(f.label.toLowerCase())} <b>${esc(fmtField(f, out.cov[f.k]))}</b>`);
+  return out;
+}
+function fillQuoteForm(r) {
+  const form = $('#qf'); if (!form) return;
+  const set = (sel, v) => { const el = $(sel, form); if (el && v !== undefined && v !== null) el.value = v; };
+  set('#qf-carrier', r.carrier);
+  if (r.premium) set('#qf-premium', r.premium.toLocaleString('en-US', { minimumFractionDigits: r.premium % 1 ? 2 : 0, maximumFractionDigits: 2 }));
+  if (r.term) { const t = form.querySelector(`[name=qterm][value="${r.term}"]`); if (t) t.checked = true; }
+  for (const f of TYPES[cmp.type].fields) {
+    const v = r.cov[f.k]; if (v === undefined) continue;
+    if (f.type === 'bool') { const c = form.querySelector(`[data-covbool="${f.k}"][value="${v ? 'yes' : 'no'}"]`); if (c) c.checked = true; }
+    else set(`#qf-${f.k}`, fmtIn(f, v));
+  }
+  quoteDiffs();
+}
+$('#quoteForm').addEventListener('click', e => {
+  if (e.target.id !== 'qf-parse') return;
+  const r = parseQuote($('#qf-paste').value, cmp.type);
+  const out = $('#qf-found');
+  if (!r.found.length) { out.innerHTML = 'I couldn’t find a price or coverage in that text. Type the numbers into the form below.'; return; }
+  fillQuoteForm(r);
+  out.innerHTML = `Filled in ${r.found.join(', ')}. ${r.term ? '' : 'Choose how often it’s paid. '}Check each field against the quote before you add it.`;
+});
+
+/* ---------- for AI agents: WebMCP tools + window.policyDesk ---------- */
+const COV_KEYS = Object.entries(TYPES).map(([k, t]) => `${k}: ${t.fields.map(f => `${f.k} (${f.label}${f.unit === 'k' ? ', $ thousands' : f.unit === '$' ? ', $' : f.unit === '%' ? ', %' : f.type === 'bool' ? ', true/false' : ''})`).join(', ')}`).join('; ');
+const findPolicy = id => { const p = state.policies.find(x => x.id === id); if (!p) throw new Error(`No policy with id ${id}. Call list_policies first.`); return p; };
+const DESK_API = {
+  listPolicies: () => state.policies.map(p => ({ id: p.id, type: p.type, insurer: p.carrier, channel: p.channel, premium: +p.premium, paidEveryMonths: +p.term,
+    annualPremium: Math.round(annual(p)), renewal: p.renewal || null, daysToRenewal: p.renewal ? daysUntil(p.renewal) : null, coverage: p.cov })),
+  quoteRequest: ({ policyId }) => rfqText(findPolicy(policyId)),
+  parseQuote: ({ text, type = 'auto' }) => { const r = parseQuote(text, type); return { insurer: r.carrier || null, premium: r.premium || null, paidEveryMonths: r.term || null, coverage: r.cov }; },
+  addQuote: ({ policyId, insurer, channel = 'unknown', premium, paidEveryMonths = 12, coverage = {} }) => {
+    const p = findPolicy(policyId);
+    if (!(+premium > 0)) throw new Error('premium must be a positive number of dollars');
+    if (![1, 6, 12].includes(+paidEveryMonths)) throw new Error('paidEveryMonths must be 1, 6 or 12');
+    const cov = {};
+    for (const f of TYPES[p.type].fields) if (coverage[f.k] !== undefined) cov[f.k] = f.type === 'bool' ? !!coverage[f.k] : +coverage[f.k];
+    const q = { id: uid(), base: p.id, type: p.type, carrier: String(insurer || 'Quote').slice(0, 60), channel: CHANNELS[channel] ? channel : 'unknown', premium: +premium, term: +paidEveryMonths, cov, byAgent: true };
+    state.quotes.push(q); save();
+    if (!$('#v-compare').hidden && cmp.base === p.id) drawResults();
+    toast(`An agent added a quote from ${q.carrier}`);
+    const d = covDiff(p, q, p.type);
+    return { added: true, annualPremium: Math.round(annual(q)), savesPerYear: Math.round(annual(p) - annual(q)),
+      coversLess: d.less.map(x => `${x.f.label}: ${fmtField(x.f, x.b)} vs current ${fmtField(x.f, x.a)}`) };
+  },
+};
+window.policyDesk = DESK_API;
+(function registerWebMCP() {
+  const mc = document.modelContext || navigator.modelContext;
+  if (!mc?.registerTool) return;
+  const wrap = fn => async args => { try { return { content: [{ type: 'text', text: JSON.stringify(await fn(args || {}), null, 2) }] }; } catch (e) { return { isError: true, content: [{ type: 'text', text: String(e.message || e) }] }; } };
+  const tools = [
+    { name: 'list_policies', description: 'List the insurance policies the person tracks in Policy Desk: type, insurer, premium, renewal date and coverage. Use the id with the other tools.', inputSchema: { type: 'object', properties: {} }, annotations: { readOnlyHint: true }, execute: wrap(DESK_API.listPolicies) },
+    { name: 'get_quote_request', description: 'Get a ready-to-send quote request (email subject and body) that asks agents to quote the same or better coverage for one policy.', inputSchema: { type: 'object', properties: { policyId: { type: 'string' } }, required: ['policyId'] }, annotations: { readOnlyHint: true }, execute: wrap(DESK_API.quoteRequest) },
+    { name: 'parse_quote_text', description: 'Pull the premium, payment period and coverage out of a quote email or quote page text. Best effort: check the result.', inputSchema: { type: 'object', properties: { text: { type: 'string' }, type: { type: 'string', enum: Object.keys(TYPES) } }, required: ['text'] }, annotations: { readOnlyHint: true }, execute: wrap(DESK_API.parseQuote) },
+    { name: 'add_quote', description: `Add a quote the person received to the comparison for one of their policies. It appears on the page and is checked against their current coverage. Coverage keys by type: ${COV_KEYS}.`, inputSchema: { type: 'object', properties: { policyId: { type: 'string' }, insurer: { type: 'string' }, channel: { type: 'string', enum: Object.keys(CHANNELS) }, premium: { type: 'number', description: 'Dollars per payment period' }, paidEveryMonths: { type: 'number', enum: [1, 6, 12] }, coverage: { type: 'object' } }, required: ['policyId', 'insurer', 'premium'] }, execute: wrap(DESK_API.addQuote) },
+  ];
+  for (const t of tools) { try { mc.registerTool(t); } catch {} }
+})();
+
+/* ---------- views, theme, routing ---------- */
+function show(v) {
+  if (!['policies', 'compare', 'learn'].includes(v)) v = 'policies';
+  $$('#views button').forEach(b => b.classList.toggle('on', b.dataset.v === v));
+  ['policies', 'compare', 'learn'].forEach(x => { $('#v-' + x).hidden = x !== v; });
+  if (v === 'policies') renderPolicies();
+  if (v === 'compare') renderCompare();
+  if (v === 'learn') renderSim();
+  if (location.hash.slice(1) !== v) history.replaceState(null, '', '#' + v);
+}
+$('#views').addEventListener('click', e => { const v = e.target.closest('button')?.dataset.v; if (v) show(v); });
+window.addEventListener('hashchange', () => show(location.hash.slice(1)));
+
+function setTheme(t) {
+  if (t === 'auto') delete document.documentElement.dataset.theme; else document.documentElement.dataset.theme = t;
+  try { t === 'auto' ? localStorage.removeItem('policy-desk-theme') : localStorage.setItem('policy-desk-theme', t); } catch {}
+  $$('#themes button').forEach(b => b.classList.toggle('on', b.dataset.t === t));
+}
+$('#themes').addEventListener('click', e => { const t = e.target.closest('button')?.dataset.t; if (t) setTheme(t); });
+setTheme(document.documentElement.dataset.theme || 'auto');
+
+load();
+show(location.hash.slice(1) || 'policies');
+window.__desk = { get state() { return state; }, annual, covDiff, status, hints };
+</script>
+</body>
+</html>
